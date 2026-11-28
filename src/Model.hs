@@ -24,12 +24,15 @@ module Model (
 
 import Data.Map (Map, (!?))
 
-initialGameState :: GameState
-initialGameState =
+import Sound (SoundAsset)
+
+initialGameState :: (SoundAsset -> IO ()) -> GameState
+initialGameState playSound =
   Bakery
     $ GameData
       { funds = 20
       , inventory = []
+      , playSound = playSound
       , stockedIngredients = []
       , selectedIngredients = []
       , doughIngredients = []
@@ -66,6 +69,7 @@ data GameState
 data GameData = GameData
   { funds :: Double
   , inventory :: Map Food Int
+  , playSound :: SoundAsset -> IO ()
   , stockedIngredients :: Map Ingredient Double
   , selectedIngredients :: Map Ingredient Double
   , doughIngredients :: Map Ingredient Double
