@@ -3,7 +3,7 @@
 module Controller (inputHandler, iterator) where
 
 import Data.Map (keys, update)
-import Graphics.Gloss.Interface.IO.Game (Event (..), Key (..))
+import Graphics.Gloss.Interface.IO.Game (Event (..), Key (..), KeyState (..), SpecialKey (..))
 
 import Model (Food (..), GameData (..), GameState (..), GoodsField (..))
 
@@ -11,7 +11,16 @@ inputHandler :: Event -> GameState -> GameState
 inputHandler (EventKey (Char 's') _ _ _) (Selling state) = Selling $ case keys (inventory state) of
   (food : _) -> sell state food
   [] -> state
-inputHandler _ state = state
+inputHandler (EventKey (SpecialKey KeyF1) Down _ _) state =
+  modifyGameData (\d -> d {showDebug = not $ showDebug d}) state
+inputHandler _e state = state
+
+-- | Apply a change to the game data, whichever phase we are in.
+modifyGameData :: (GameData -> GameData) -> GameState -> GameState
+modifyGameData _ TitleScreen = TitleScreen
+modifyGameData f (Bakery d) = Bakery $ f d
+modifyGameData f (Market d) = Market $ f d
+modifyGameData f (Selling d) = Selling $ f d
 
 iterator :: Float -> GameState -> IO GameState
 iterator _deltaTime TitleScreen = pure TitleScreen

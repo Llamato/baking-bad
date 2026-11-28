@@ -33,6 +33,7 @@ initialGameState =
       , stockedIngredients = []
       , selectedIngredients = []
       , frameCounter = 0
+      , showDebug = False
       }
 
 data Ingredient = Ingredient
@@ -67,6 +68,7 @@ data GameData = GameData
   , stockedIngredients :: Map Ingredient Int
   , selectedIngredients :: [Ingredient]
   , frameCounter :: Int
+  , showDebug :: Bool
   }
 
 data Language
