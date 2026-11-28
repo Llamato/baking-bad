@@ -32,6 +32,7 @@ initialGameState =
       , inventory = []
       , stockedIngredients = []
       , selectedIngredients = []
+      , doughIngredients = []
       , frameCounter = 0
       , showDebug = False
       }
@@ -65,8 +66,9 @@ data GameState
 data GameData = GameData
   { funds :: Double
   , inventory :: Map Food Int
-  , stockedIngredients :: Map Ingredient Int
-  , selectedIngredients :: [Ingredient]
+  , stockedIngredients :: Map Ingredient Double
+  , selectedIngredients :: Map Ingredient Double
+  , doughIngredients :: Map Ingredient Double
   , frameCounter :: Int
   , showDebug :: Bool
   }
