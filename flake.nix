@@ -290,7 +290,7 @@
               program = "${formatScript}";
               meta = with lib; {
                 description = "formatting checks for the codebase of BakingBad";
-                homepage = "https://llvm-mos.org/";
+                homepage = "https://github.com/Llamato/baking-bad";
                 license = licenses.mit;
                 platforms = platforms.linux ++ platforms.darwin;
               };
