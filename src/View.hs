@@ -94,7 +94,25 @@ gameScreen phase gameData =
     , if showDebug gameData
         then Translate (-630) 300 $ textLines $ debugLines phase gameData
         else Blank
+    , -- Offset from cursor tip
+      Translate (-40) (-50)
+        $ uncurry Translate (mousePosition gameData)
+        $ Scale 0.2 0.2
+        $ Color (greyN 0.2)
+        $ Text selectInfo
     ]
+  where
+    selectInfo =
+      intercalate ", "
+        $ map
+          ( \(i, a) ->
+              ingredientName (translate gameData) (ingredientKind i)
+                ++ " ("
+                ++ show a
+                ++ ")"
+          )
+        $ Map.toList
+        $ selectedIngredients gameData
 
 -- marketscreen listing the ingredients for sale
 marketScreen :: (StringId -> String) -> Picture
