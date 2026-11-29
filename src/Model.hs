@@ -42,7 +42,7 @@ import Sprite qualified
 
 initialGameState :: (SpriteAsset -> Picture) -> (SoundAsset -> IO ()) -> GameState
 initialGameState sprite playSound =
-  Market
+  Bakery
     $ GameData
       { funds = 20
       , inventory = []
