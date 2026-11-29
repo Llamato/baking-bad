@@ -8,6 +8,7 @@ module Model (
   initialGameState,
 
   -- * Specific Game Data
+  StatKey (..),
   Ingredient (..),
   Food (..),
   GoodsField (..),
@@ -16,14 +17,20 @@ module Model (
   cake,
   flour,
   milk,
-  dynamicResult,
+  Dough (..),
+  emptyDough,
+  addIngredient,
+  bake,
+  useWhisk,
 
   -- * Translation (move/delete)
   Translatable (..),
 ) where
 
-import Data.Map (Map, (!?))
+import Data.Map (Map)
 import Graphics.Gloss.Data.Picture (Picture)
+
+import Data.Map qualified as Map
 
 import Sound (SoundAsset)
 import Sprite (SpriteAsset)
@@ -38,30 +45,69 @@ initialGameState sprite playSound =
       , sprite = sprite
       , stockedIngredients = []
       , selectedIngredients = []
-      , doughIngredients = []
+      , currentDough = emptyDough
       , frameCounter = 0
       , showDebug = False
       }
 
+data StatKey
+  = Weight
+  | Sweetness
+  | FatContent
+  | GlutenStrength
+  | Aeration
+  deriving (Eq, Ord, Show)
+
 data Ingredient = Ingredient
   { goodsField :: GoodsField
   , ingredientKind :: IngredientKind
-  , -- Better: concrete enum type instead of String once we know what we want?
-    stats :: Map String Double
+  , ingredientStats :: Map StatKey Double
   }
-  deriving (Eq, Ord)
+  deriving (Eq, Ord, Show)
+
+data Dough = Dough
+  { doughIngredients :: Map Ingredient Double
+  , doughStats :: Map StatKey Double
+  }
+  deriving (Eq, Ord, Show)
+
+emptyDough :: Dough
+emptyDough = Dough Map.empty Map.empty
+
+addIngredient :: Ingredient -> Double -> Dough -> Dough
+addIngredient ing amount dough =
+  dough
+    { doughIngredients = Map.insertWith (+) ing amount (doughIngredients dough)
+    , doughStats = Map.unionWith (+) (doughStats dough) scaledStats
+    }
+  where
+    scaledStats = Map.map (* amount) (ingredientStats ing)
+
+useWhisk :: Double -> Dough -> Dough
+useWhisk minutes dough =
+  dough {doughStats = Map.insertWith (+) Aeration aerationGain (doughStats dough)}
+  where
+    isBlocked = Map.member flour (doughIngredients dough)
+    aerationGain = if isBlocked then 0 else min 1 (minutes * 0.2)
+
+bake :: Dough -> Food
+bake dough = classification {stats = doughStats dough}
+  where
+    classification = if aeration > 0.5 then cake else burnedMess
+    aeration = Map.findWithDefault 0 Aeration (doughStats dough)
 
 data Food = Food
   { goodsField :: GoodsField
   , foodKind :: FoodKind
+  , stats :: Map StatKey Double
   }
-  deriving (Eq, Ord)
+  deriving (Eq, Ord, Show)
 
 data GoodsField = GoodsField
   { asset :: FilePath
   , price :: Double
   }
-  deriving (Eq, Ord)
+  deriving (Eq, Ord, Show)
 
 data GameState
   = TitleScreen
@@ -76,7 +122,7 @@ data GameData = GameData
   , sprite :: SpriteAsset -> Picture
   , stockedIngredients :: Map Ingredient Double
   , selectedIngredients :: Map Ingredient Double
-  , doughIngredients :: Map Ingredient Double
+  , currentDough :: Dough
   , frameCounter :: Int
   , showDebug :: Bool
   }
@@ -90,23 +136,23 @@ data Language
 data IngredientKind
   = Flour
   | Milk
-  deriving (Eq, Ord)
+  deriving (Eq, Ord, Show)
 
 data FoodKind
   = Cake
   | Charred
-  deriving (Eq, Ord)
+  deriving (Eq, Ord, Show)
 
 flour :: Ingredient
 flour =
   Ingredient
     { goodsField =
         GoodsField
-          { asset = undefined
+          { asset = ""
           , price = 1
           }
     , ingredientKind = Flour
-    , stats = [("Multiplier", 1.25)]
+    , ingredientStats = [(Weight, 1), (GlutenStrength, 0)]
     }
 
 milk :: Ingredient
@@ -114,11 +160,11 @@ milk =
   Ingredient
     { goodsField =
         GoodsField
-          { asset = undefined
+          { asset = ""
           , price = 2
           }
     , ingredientKind = Milk
-    , stats = [("Multiplier", 3)]
+    , ingredientStats = [(Weight, 1)]
     }
 
 cake :: Food
@@ -126,10 +172,11 @@ cake =
   Food
     { goodsField =
         GoodsField
-          { asset = undefined
+          { asset = ""
           , price = 10
           }
     , foodKind = Cake
+    , stats = []
     }
 
 burnedMess :: Food
@@ -137,19 +184,12 @@ burnedMess =
   Food
     { goodsField =
         GoodsField
-          { asset = undefined
+          { asset = ""
           , price = 0
           }
     , foodKind = Charred
+    , stats = []
     }
-
-dynamicResult :: GameState -> [Ingredient] -> Food
-dynamicResult _ [x, y]
-  | ingredientKind x == Flour && ingredientKind y == Milk = cake
-  | otherwise = case stats x !? "Multiplier" of
-      Nothing -> burnedMess
-      Just _ -> cake
-dynamicResult _ _ = burnedMess
 
 class Translatable a where
   translate :: a -> Map Language String
