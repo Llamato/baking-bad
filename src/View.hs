@@ -20,7 +20,7 @@ import Graphics.Gloss (
 
 import Data.Map qualified as Map
 
-import Data.Translation (StringId (BtnBuy))
+import Layout
 import Model (
   Food (..),
   GameData (..),
@@ -103,10 +103,13 @@ shadedWoodColor = makeColorI 110 72 40 255
 calendar :: Picture
 calendar =
   Pictures
-    [ box white (500, 200) (110, 130)
-    , box red (500, 253) (110, 24)
-    , box (greyN 0.85) (500, 190) (40, 40)
+    [ box white (x, y) (w, h)
+    , box red (x, y + h / 2 - 12) (w, 24)
+    , box (greyN 0.85) (x, y - 10) (40, 40)
     ]
+  where
+    (x, y) = areaCenter calendarArea
+    (w, h) = areaSize calendarArea
 
 -- tools
 tools :: GameData -> Picture
@@ -127,12 +130,10 @@ tableBottom = tableTop - tableHeight
 shelf :: GameData -> Picture
 shelf gameData =
   Pictures
-    $ [shelfBoard topY, shelfBoard bottomY]
-      ++ zipWith (ingredientIcon topY) [0 ..] top
-      ++ zipWith (ingredientIcon bottomY) [0 ..] bottom
+    $ [shelfBoard topShelfY, shelfBoard bottomShelfY]
+      ++ zipWith (ingredientIcon topShelfY) [0 ..] top
+      ++ zipWith (ingredientIcon bottomShelfY) [0 ..] bottom
   where
-    topY = 195
-    bottomY = 60
     (top, bottom) = splitAt perShelf (Map.toList (stockedIngredients gameData))
 
     ingredientIcon :: Float -> Int -> (Ingredient, Double) -> Picture
@@ -144,8 +145,8 @@ shelf gameData =
 shelfBoard :: Float -> Picture
 shelfBoard y =
   Pictures
-    [ box woodColor (-360, y) (420, 12)
-    , box shadedWoodColor (-360, y - 8) (420, 4)
+    [ box woodColor (shelfX, y) (shelfWidth, 12)
+    , box shadedWoodColor (shelfX, y - 8) (shelfWidth, 4)
     ]
 
 -- how many ingredients fit on shelf
@@ -182,6 +183,7 @@ renderer (Bakery gameData) =
 renderer (Market gameData) =
   Pictures
     [ marketScreen gameData
+    , closeButton marketCloseArea
     , gameScreen T.Buying gameData
     ]
 renderer (Selling gameData) = gameScreen T.Selling gameData
@@ -213,6 +215,19 @@ gameScreen phaseId gameData =
           )
         $ Map.toList
         $ selectedIngredients gameData
+
+-- red square for closing the market screen
+closeButton :: Area -> Picture
+closeButton area =
+  Pictures
+    [ box red (x, y) (w, h)
+    , Color white $ Line [(x - d, y - d), (x + d, y + d)]
+    , Color white $ Line [(x - d, y + d), (x + d, y - d)]
+    ]
+  where
+    (x, y) = areaCenter area
+    (w, h) = areaSize area
+    d = w / 4
 
 menuBackground :: Picture
 menuBackground = Translate 0 (-20) $ Color (greyN 0.2) $ rectangleSolid 700 560
@@ -264,6 +279,7 @@ marketScreen gameData =
     $ [ menuBackground
       , menuBorder
       , menuHeading gameData.translate T.Marketplace
+      , closeButton marketCloseArea
       ]
       ++ zipWith (marketRow gameData) [0 ..] marketIngredients
 
@@ -278,13 +294,13 @@ marketRow gameData i ingredient =
   where
     y = 140 - 70 * fromIntegral i
     name = ingredientName gameData.translate (ingredientKind ingredient)
-    cost = price $ ingredient.goodsField
+    cost = price ingredient.goodsField
 
 sellButton :: (T.StringId -> String) -> Picture
 sellButton = button T.BtnSell
 
 buyButton :: (T.StringId -> String) -> Picture
-buyButton = button BtnBuy
+buyButton = button T.BtnBuy
 
 -- button doesn't do anything as of right now, its just drawn.
 sellingRow :: GameData -> Int -> Food -> Picture
@@ -313,6 +329,7 @@ sellingScreen gameData =
     , menuBorder
     , menuHeading gameData.translate T.Selling
     , sellingRows gameData
+    , closeButton marketCloseArea
     ]
 
 debugLines :: String -> GameData -> [String]
