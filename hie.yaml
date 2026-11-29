@@ -1,0 +1,32 @@
+---
+# Cradle config for haskell-language-server (read by hie-bios).
+#
+# Without this file HLS auto-detects the Stack cradle from stack.yaml, which
+# only knows about the components declared in baking-bad.cabal (src/ and app/).
+# Setup.hs belongs to no component, so HLS reports
+# "Multi Cradle: No prefixes matched" for it.
+cradle:
+  multi:
+    # Build-hook script: compiled against GHC's bundled Cabal library, no
+    # project dependencies, so it gets its own tiny cradle.
+    - path: "./Setup.hs"
+      config:
+        cradle:
+          direct:
+            compiler: ghc
+            arguments:
+              - -XGHC2024
+              - -Wall
+              - -package
+              - Cabal
+
+    # Everything below is a real package component, resolved through Stack.
+    - path: "./src"
+      config:
+        cradle:
+          stack:
+    - path: "./app"
+      config:
+        cradle:
+          stack:
+
