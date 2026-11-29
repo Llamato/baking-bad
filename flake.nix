@@ -54,6 +54,7 @@
           zizmor
           prettier
           shfmt
+          ec
         ];
 
         engineDependencies = [
