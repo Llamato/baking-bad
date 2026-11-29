@@ -249,6 +249,25 @@
                 ${fourmolu}/bin/fourmolu -m check "$src/src" "$src/app"
                 touch $out
               '';
+          yaml-formatting =
+            pkgs.runCommandLocal "check-yaml-formatting"
+              {
+                src = ./.;
+              }
+              ''
+                cd $src
+                ${pkgs.prettier}/bin/prettier -c "**/*.{yml,yaml}"
+                touch $out
+              '';
+          shellscript-formatting =
+            pkgs.runCommandLocal "check-shellscript-formatting"
+              {
+                src = ./.;
+              }
+              ''
+                ${pkgs.shfmt}/bin/shfmt -l .
+                touch $out
+              '';
         };
 
         apps = {
@@ -264,9 +283,10 @@
               formatScript = pkgs.writeShellScript "format-source-files" ''
                 find . -name '*.nix' -print0 \
                     | xargs -0 ${pkgs.nixfmt}/bin/nixfmt
+                ${fourmolu}/bin/fourmolu -m inplace -c src app
                 ${pkgs.prettier}/bin/prettier --write "**/*.{yml,yaml}"
                 ${pkgs.shfmt}/bin/shfmt -l -w .
-                ${fourmolu}/bin/fourmolu -m inplace -c src app
+
               '';
             in
             {
