@@ -53,6 +53,7 @@
           nixfmt
           zizmor
           prettier
+          shfmt
         ];
 
         engineDependencies = [
