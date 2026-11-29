@@ -263,6 +263,8 @@
               formatScript = pkgs.writeShellScript "format-source-files" ''
                 find . -name '*.nix' -print0 \
                     | xargs -0 ${pkgs.nixfmt}/bin/nixfmt
+                ${pkgs.prettier}/bin/prettier --write "**/*.{yml,yaml}"
+                ${pkgs.shfmt}/bin/shfmt -l -w .
                 ${fourmolu}/bin/fourmolu -m inplace -c src app
               '';
             in
